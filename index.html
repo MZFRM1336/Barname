@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مطالعه‌یار | برنامه‌ریز هوشمند</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Vazirmatn', Tahoma, sans-serif; }
+  :root {
+    --bg:#0f1226; --bg2:#1a1f3a; --card:#232847; --accent:#7c5cff;
+    --accent2:#22d3ee; --ok:#22c55e; --warn:#f59e0b; --danger:#ef4444;
+    --text:#e8eaf6; --muted:#9aa0c0;
+  }
+  body { background:linear-gradient(135deg,var(--bg),var(--bg2)); color:var(--text); min-height:100vh; padding:16px; }
+  h1,h2,h3 { font-weight:800; }
+  .container { max-width:1300px; margin:0 auto; }
+  header { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; flex-wrap:wrap; gap:12px; }
+  .logo { font-size:1.8rem; background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .score-box { background:var(--card); padding:10px 18px; border-radius:14px; display:flex; align-items:center; gap:8px; border:1px solid #ffffff1a; }
+  .score-box b { color:var(--accent2); font-size:1.3rem; }
+
+  .tabs { display:flex; gap:8px; margin-bottom:20px; overflow-x:auto; padding-bottom:6px; }
+  .tab { background:var(--card); border:1px solid #ffffff1a; padding:10px 20px; border-radius:12px; cursor:pointer; white-space:nowrap; transition:.2s; font-weight:600; }
+  .tab:hover { border-color:var(--accent); }
+  .tab.active { background:linear-gradient(135deg,var(--accent),#5a3fd6); border-color:transparent; }
+
+  .panel { display:none; animation:fade .3s; }
+  .panel.active { display:block; }
+  @keyframes fade { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+  .card { background:var(--card); border-radius:18px; padding:20px; border:1px solid #ffffff1a; margin-bottom:16px; }
+  .grid { display:grid; gap:16px; }
+  .grid-2 { grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); }
+  .grid-3 { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+
+  input, select, textarea, button { font-family:inherit; }
+  input, select, textarea { background:var(--bg2); border:1px solid #ffffff22; color:var(--text); padding:10px 12px; border-radius:10px; width:100%; outline:none; transition:.2s; }
+  input:focus, select:focus, textarea:focus { border-color:var(--accent); }
+  label { font-size:.85rem; color:var(--muted); display:block; margin-bottom:4px; }
+  .row { display:flex; gap:8px; align-items:end; flex-wrap:wrap; }
+  .row > * { flex:1; min-width:100px; }
+  .btn { background:linear-gradient(135deg,var(--accent),#5a3fd6); color:#fff; border:none; padding:11px 20px; border-radius:10px; cursor:pointer; font-weight:700; transition:.2s; }
+  .btn:hover { transform:translateY(-2px); box-shadow:0 8px 20px #7c5cff55; }
+  .btn.sm { padding:6px 12px; font-size:.85rem; }
+  .btn.ok { background:linear-gradient(135deg,var(--ok),#16a34a); }
+  .btn.danger { background:linear-gradient(135deg,var(--danger),#b91c1c); }
+  .btn.ghost { background:var(--bg2); border:1px solid #ffffff22; }
+
+  /* Weekly grid */
+  .week-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; }
+  .day-col { background:var(--bg2); border-radius:12px; padding:8px; min-height:180px; }
+  .day-col.today { border:2px solid var(--accent2); }
+  .day-col h4 { font-size:.85rem; text-align:center; margin-bottom:8px; color:var(--accent2); }
+  .task-item { background:var(--card); border-radius:8px; padding:6px 8px; font-size:.75rem; margin-bottom:6px; border-right:3px solid var(--accent); }
+  .task-item.done { opacity:.5; text-decoration:line-through; }
+
+  /* Daily list */
+  .daily-task { display:flex; align-items:center; gap:12px; background:var(--bg2); padding:12px; border-radius:12px; margin-bottom:8px; transition:.2s; }
+  .daily-task:hover { background:#252a4d; }
+  .daily-task.done { opacity:.55; }
+  .daily-task.done .title { text-decoration:line-through; }
+  .daily-task .check { width:26px; height:26px; border-radius:50%; border:2px solid var(--accent); cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .daily-task.done .check { background:var(--ok); border-color:var(--ok); }
+  .daily-task .title { flex:1; font-weight:600; }
+  .badge { background:var(--accent); color:#fff; font-size:.7rem; padding:2px 8px; border-radius:20px; }
+  .badge.personal { background:var(--warn); }
+
+  /* Timer */
+  .timer-display { font-size:4rem; font-weight:800; text-align:center; color:var(--accent2); font-variant-numeric:tabular-nums; }
+  .timer-display.running { animation:pulse 1s infinite; }
+  @keyframes pulse { 50%{opacity:.7} }
+
+  /* Focus mode */
+  #focusOverlay { position:fixed; inset:0; background:#0a0c18; z-index:9999; display:none; padding:16px; overflow:auto; }
+  #focusOverlay.active { display:block; }
+  .focus-layout { display:grid; grid-template-columns:1fr 320px; gap:16px; height:calc(100vh - 80px); min-height:600px; }
+  @media(max-width:900px){ .focus-layout{ grid-template-columns:1fr; height:auto; } }
+  .focus-main { display:flex; flex-direction:column; gap:12px; }
+  .focus-side { display:flex; flex-direction:column; gap:12px; overflow:auto; }
+  .focus-img { flex:1; background:var(--bg2); border-radius:14px; display:flex; align-items:center; justify-content:center; overflow:hidden; min-height:200px; }
+  .focus-img img { max-width:100%; max-height:100%; object-fit:contain; }
+  .calc-display { background:var(--bg2); padding:14px; border-radius:10px; text-align:left; font-size:1.4rem; direction:ltr; min-height:52px; word-break:break-all; }
+  .calc-btns { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:8px; }
+  .calc-btns button { background:var(--card); border:1px solid #ffffff22; color:var(--text); padding:10px; border-radius:8px; cursor:pointer; font-weight:700; }
+  .calc-btns button:hover { background:var(--accent); }
+
+  /* Chat */
+  .chat-box { max-height:340px; overflow-y:auto; background:var(--bg2); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .msg { padding:10px 14px; border-radius:12px; margin-bottom:8px; max-width:85%; line-height:1.7; }
+  .msg.user { background:var(--accent); margin-right:auto; }
+  .msg.ai { background:var(--card); margin-left:auto; border:1px solid #ffffff1a; }
+
+  .stat { text-align:center; padding:16px; background:var(--bg2); border-radius:12px; }
+  .stat b { display:block; font-size:1.8rem; color:var(--accent2); }
+  .stat small { color:var(--muted); }
+
+  canvas { max-height:280px; }
+  .empty { text-align:center; color:var(--muted); padding:20px; font-size:.9rem; }
+  .streak-fire { font-size:1.2rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1 class="logo">📚 مطالعه‌یار</h1>
+    <div class="score-box">
+      <span>🏆 امتیاز:</span> <b id="scoreVal">0</b>
+      <span style="margin-right:10px">🔥 استریک:</span> <b id="streakVal">0</b>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="weekly">📅 برنامه هفتگی</div>
+    <div class="tab" data-tab="daily">✅ کارهای روزانه</div>
+    <div class="tab" data-tab="stats">📊 آمار و نمودار</div>
+    <div class="tab" data-tab="tests">📝 شمارش تست</div>
+    <div class="tab" data-tab="timer">⏱️ تایمر</div>
+    <div class="tab" data-tab="focus">🎯 حالت تمرکز</div>
+    <div class="tab" data-tab="ai">🤖 دستیار هوشمند</div>
+  </div>
+
+  <!-- ================= برنامه هفتگی ================= -->
+  <div class="panel active" id="weekly">
+    <div class="card">
+      <h2>➕ افزودن برنامه به روز هفته</h2>
+      <div class="row" style="margin-top:12px">
+        <div><label>روز هفته</label>
+          <select id="wDay"><option>شنبه</option><option>یکشنبه</option><option>دوشنبه</option><option>سه‌شنبه</option><option>چهارشنبه</option><option>پنجشنبه</option><option>جمعه</option></select>
+        </div>
+        <div style="flex:2"><label>عنوان کار</label><input id="wTitle" placeholder="مثلاً: ریاضی فصل ۳"></div>
+        <div><label>ساعت تخمینی</label><input id="wEst" type="number" step="0.5" min="0" placeholder="1.5"></div>
+        <div><label>ساعت انجام‌شده</label><input id="wDone" type="number" step="0.5" min="0" placeholder="0"></div>
+        <button class="btn" onclick="addWeekly()">افزودن</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>📅 برنامه هفتگی</h2>
+      <div class="week-grid" id="weekGrid" style="margin-top:14px"></div>
+    </div>
+  </div>
+
+  <!-- ================= کارهای روزانه ================= -->
+  <div class="panel" id="daily">
+    <div class="card">
+      <h2>✅ لیست کارهای امروز</h2>
+      <div class="row" style="margin-top:12px">
+        <div style="flex:2"><label>کار جدید</label><input id="dTitle" placeholder="مثلاً: کمک به مادر در آشپزی"></div>
+        <div><label>نوع</label>
+          <select id="dType">
+            <option value="study">📚 درسی</option>
+            <option value="personal">🏠 شخصی</option>
+            <option value="health">🚿 سلامت / حمام</option>
+          </select>
+        </div>
+        <button class="btn" onclick="addDaily()">افزودن</button>
+      </div>
+      <div id="dailyList" style="margin-top:16px"></div>
+    </div>
+    <div class="card">
+      <h3>💡 پیشنهاد سریع</h3>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost sm" onclick="quickAdd('کمک به مادر','personal')">🤝 کمک به مادر</button>
+        <button class="btn ghost sm" onclick="quickAdd('حمام و نظافت شخصی','health')">🚿 حمام</button>
+        <button class="btn ghost sm" onclick="quickAdd('ورزش صبحگاهی','health')">🏃 ورزش</button>
+        <button class="btn ghost sm" onclick="quickAdd('مرور درس دیروز','study')">📖 مرور دیروز</button>
+        <button class="btn ghost sm" onclick="quickAdd('نوشیدن آب کافی','health')">💧 آب کافی</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= آمار ================= -->
+  <div class="panel" id="stats">
+    <div class="grid grid-3" style="margin-bottom:16px">
+      <div class="stat"><b id="statTotalEst">0</b><small>ساعت تخمینی کل</small></div>
+      <div class="stat"><b id="statTotalDone">0</b><small>ساعت انجام‌شده کل</small></div>
+      <div class="stat"><b id="statTasksDone">0</b><small>کارهای انجام‌شده</small></div>
+    </div>
+    <div class="card">
+      <h2>📊 مقایسه ساعت تخمینی و انجام‌شده</h2>
+      <canvas id="chartCompare" style="margin-top:14px"></canvas>
+    </div>
+    <div class="card">
+      <h2>📝 تعداد تست‌های زده‌شده به تفکیک درس</h2>
+      <canvas id="chartTests" style="margin-top:14px"></canvas>
+    </div>
+  </div>
+
+  <!-- ================= تست ================= -->
+  <div class="panel" id="tests">
+    <div class="card">
+      <h2>📝 ثبت تست‌ها</h2>
+      <div class="row" style="margin-top:12px">
+        <div style="flex:2"><label>نام درس</label><input id="tSubj" placeholder="ریاضی، فیزیک، ..."></div>
+        <div><label>هدف (تعداد تست)</label><input id="tGoal" type="number" min="0" placeholder="50"></div>
+        <button class="btn" onclick="addSubject()">افزودن درس</button>
+      </div>
+      <div id="testsList" style="margin-top:16px"></div>
+    </div>
+  </div>
+
+  <!-- ================= تایمر ================= -->
+  <div class="panel" id="timer">
+    <div class="card">
+      <h2>⏱️ تایمر پومودورو</h2>
+      <div class="timer-display" id="pomoDisplay" style="margin:20px 0">25:00</div>
+      <div class="row" style="justify-content:center">
+        <button class="btn" onclick="startPomo()">شروع</button>
+        <button class="btn ghost" onclick="pausePomo()">توقف</button>
+        <button class="btn danger" onclick="resetPomo()">ریست</button>
+      </div>
+      <div class="row" style="margin-top:16px;justify-content:center">
+        <button class="btn ghost sm" onclick="setPomo(25)">۲۵ دقیقه</button>
+        <button class="btn ghost sm" onclick="setPomo(50)">۵۰ دقیقه</button>
+        <button class="btn ghost sm" onclick="setPomo(15)">۱۵ دقیقه</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= حالت تمرکز ================= -->
+  <div class="panel" id="focus">
+    <div class="card" style="text-align:center">
+      <h2>🎯 حالت تمرکز</h2>
+      <p style="color:var(--muted); margin:12px 0">با فعال‌سازی، تایمر + ماشین‌حساب + عکس جزوه در یک صفحه تمام‌صفحه ظاهر می‌شه. برای خروج، از دکمه‌ی پایین استفاده کن.</p>
+      <button class="btn" onclick="enterFocus()">🚀 ورود به حالت تمرکز</button>
+    </div>
+  </div>
+
+  <!-- ================= هوش مصنوعی ================= -->
+  <div class="panel" id="ai">
+    <div class="card">
+      <h2>🤖 دستیار هوشمند (Gemini)</h2>
+      <p style="color:var(--muted); font-size:.85rem; margin:8px 0">
+        برای فعال‌سازی، یک API Key رایگان از <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--accent2)">aistudio.google.com/apikey</a> بگیر و اینجا بذار. کلید فقط در مرورگر خودت ذخیره می‌شه.
+      </p>
+      <div class="row" style="margin-top:8px">
+        <div style="flex:3"><label>API Key (Gemini)</label><input id="aiKey" type="password" placeholder="AIza..."></div>
+        <button class="btn sm" onclick="saveKey()">ذخیره</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="chat-box" id="chatBox">
+        <div class="msg ai">سلام! 👋 من دستیار مطالعه‌یار هستم. می‌تونی ازم بپرسی: «برنامه‌ی مطالعه‌ی امروزمو بچین»، «یه تست ریاضی بده»، «چطور تمرکزمو بیشتر کنم؟»</div>
+      </div>
+      <div class="row">
+        <div style="flex:3"><input id="aiInput" placeholder="سوالت رو بپرس..." onkeydown="if(event.key==='Enter')sendAI()"></div>
+        <button class="btn" onclick="sendAI()">ارسال</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FOCUS OVERLAY ================= -->
+<div id="focusOverlay">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
+    <h2 style="color:var(--accent2)">🎯 حالت تمرکز فعال است</h2>
+    <button class="btn danger" onclick="exitFocus()">🚪 خروج از حالت تمرکز</button>
+  </div>
+  <div class="focus-layout">
+    <div class="focus-main">
+      <div class="card" style="padding:14px">
+        <div class="timer-display" id="focusTimer" style="font-size:3rem">25:00</div>
+        <div class="row" style="justify-content:center; margin-top:10px">
+          <button class="btn sm" onclick="startPomo()">شروع</button>
+          <button class="btn sm ghost" onclick="pausePomo()">توقف</button>
+          <button class="btn sm danger" onclick="resetPomo()">ریست</button>
+        </div>
+      </div>
+      <div class="focus-img" id="focusImgBox">
+        <span style="color:var(--muted)">📷 عکس جزوه‌ت رو اینجا آپلود کن</span>
+      </div>
+      <label class="btn ghost sm" style="text-align:center; cursor:pointer">
+        📤 آپلود عکس جزوه
+        <input type="file" accept="image/*" style="display:none" onchange="loadFocusImg(event)">
+      </label>
+    </div>
+    <div class="focus-side">
+      <div class="card" style="padding:14px">
+        <h3 style="margin-bottom:8px">🧮 ماشین‌حساب</h3>
+        <div class="calc-display" id="calcDisplay">0</div>
+        <div class="calc-btns" id="calcBtns"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==================== STATE ==================== */
+const state = {
+  weekly: JSON.parse(localStorage.getItem('weekly')||'[]'),
+  daily: JSON.parse(localStorage.getItem('daily')||'[]'),
+  tests: JSON.parse(localStorage.getItem('tests')||'[]'),
+  score: parseInt(localStorage.getItem('score')||'0'),
+  streak: parseInt(localStorage.getItem('streak')||'0'),
+  lastDay: localStorage.getItem('lastDay')||'',
+  apiKey: localStorage.getItem('apiKey')||''
+};
+
+const daysMap = { 'شنبه':0,'یکشنبه':1,'دوشنبه':2,'سه‌شنبه':3,'چهارشنبه':4,'پنجشنبه':5,'جمعه':6 };
+
+function save() {
+  localStorage.setItem('weekly', JSON.stringify(state.weekly));
+  localStorage.setItem('daily', JSON.stringify(state.daily));
+  localStorage.setItem('tests', JSON.stringify(state.tests));
+  localStorage.setItem('score', state.score);
+  localStorage.setItem('streak', state.streak);
+  localStorage.setItem('lastDay', state.lastDay);
+}
+
+function updateScoreUI() {
+  document.getElementById('scoreVal').textContent = state.score;
+  document.getElementById('streakVal').textContent = state.streak;
+}
+
+function addScore(n, msg) {
+  state.score += n;
+  // update streak
+  const today = new Date().toDateString();
+  if (state.lastDay !== today) {
+    if (state.lastDay === new Date(Date.now()-86400000).toDateString()) state.streak++;
+    else state.streak = 1;
+    state.lastDay = today;
+  }
+  save(); updateScoreUI();
+  if (msg) showToast(msg);
+}
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:12px 24px;border-radius:12px;z-index:10000;font-weight:700;box-shadow:0 8px 30px #0008;animation:fade .3s';
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 2500);
+}
+
+/* ==================== TABS ==================== */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab).classList.add('active');
+    if (tab.dataset.tab === 'stats') drawCharts();
+  };
+});
+
+/* ==================== WEEKLY ==================== */
+function addWeekly() {
+  const day = document.getElementById('wDay').value;
+  const title = document.getElementById('wTitle').value.trim();
+  const est = parseFloat(document.getElementById('wEst').value)||0;
+  const done = parseFloat(document.getElementById('wDone').value)||0;
+  if (!title) return alert('عنوان رو وارد کن');
+  state.weekly.push({ id:Date.now(), day, title, est, done, done_check:false });
+  document.getElementById('wTitle').value = '';
+  document.getElementById('wEst').value = '';
+  document.getElementById('wDone').value = '';
+  save(); renderWeekly();
+}
+
+function renderWeekly() {
+  const grid = document.getElementById('weekGrid');
+  grid.innerHTML = '';
+  const todayIdx = new Date().getDay();
+  // map JS day (0=Sun..6=Sat) to Persian day index in our select (0=Sat..6=Fri)
+  const jsToPersian = {6:0, 0:1, 1:2, 2:3, 3:4, 4:5, 5:6};
+  const todayPersian = jsToPersian[todayIdx];
+
+  Object.keys(daysMap).forEach((dayName, idx) => {
+    const col = document.createElement('div');
+    col.className = 'day-col' + (idx === todayPersian ? ' today' : '');
+    col.innerHTML = `<h4>${dayName}</h4>`;
+    state.weekly.filter(t=>t.day===dayName).forEach(t=>{
+      const item = document.createElement('div');
+      item.className = 'task-item' + (t.done_check?' done':'');
+      item.innerHTML = `
+        <div><b>${t.title}</b></div>
+        <div style="color:var(--muted)">⏱ ${t.est}h | ✅ ${t.done}h</div>
+        <div style="margin-top:4px;display:flex;gap:4px">
+          <button class="btn sm ghost" onclick="toggleWeekly(${t.id})">✔</button>
+          <button class="btn sm danger" onclick="delWeekly(${t.id})">🗑</button>
+        </div>`;
+      col.appendChild(item);
+    });
+    grid.appendChild(col);
+  });
+}
+
+function toggleWeekly(id) {
+  const t = state.weekly.find(x=>x.id===id);
+  t.done_check = !t.done_check;
+  if (t.done_check) addScore(5, '✅ +۵ امتیاز');
+  save(); renderWeekly();
+}
+function delWeekly(id) {
+  state.weekly = state.weekly.filter(x=>x.id!==id);
+  save(); renderWeekly();
+}
+
+/* ==================== DAILY ==================== */
+function addDaily() {
+  const title = document.getElementById('dTitle').value.trim();
+  const type = document.getElementById('dType').value;
+  if (!title) return alert('عنوان کار رو وارد کن');
+  state.daily.push({ id:Date.now(), title, type, done:false });
+  document.getElementById('dTitle').value = '';
+  save(); renderDaily();
+}
+
+function quickAdd(title, type) {
+  state.daily.push({ id:Date.now(), title, type, done:false });
+  save(); renderDaily(); showToast('✔ اضافه شد');
+}
+
+function renderDaily() {
+  const list = document.getElementById('dailyList');
+  if (state.daily.length === 0) {
+    list.innerHTML = '<div class="empty">هنوز کاری اضافه نکردی 👇 از دکمه‌های پایین استفاده کن</div>';
+    return;
+  }
+  list.innerHTML = '';
+  state.daily.forEach(t => {
+    const div = document.createElement('div');
+    div.className = 'daily-task' + (t.done?' done':'');
+    const labelMap = {study:'📚 درسی', personal:'🏠 شخصی', health:'🚿 سلامت'};
+    div.innerHTML = `
+      <div class="check" onclick="toggleDaily(${t.id})">${t.done?'✓':''}</div>
+      <div class="title">${t.title}</div>
+      <span class="badge ${t.type}">${labelMap[t.type]}</span>
+      <button class="btn sm danger" onclick="delDaily(${t.id})">🗑</button>`;
+    list.appendChild(div);
+  });
+}
+
+function toggleDaily(id) {
+  const t = state.daily.find(x=>x.id===id);
+  t.done = !t.done;
+  if (t.done) {
+    const pts = t.type==='study'?10 : t.type==='personal'?15 : 8;
+    addScore(pts, `🎉 آفرین! +${pts} امتیاز`);
+  }
+  save(); renderDaily();
+}
+function delDaily(id) {
+  state.daily = state.daily.filter(x=>x.id!==id);
+  save(); renderDaily();
+}
+
+/* ==================== TESTS ==================== */
+function addSubject() {
+  const name = document.getElementById('tSubj').value.trim();
+  const goal = parseInt(document.getElementById('tGoal').value)||0;
+  if (!name) return alert('نام درس رو وارد کن');
+  state.tests.push({ id:Date.now(), name, goal, done:0 });
+  document.getElementById('tSubj').value = '';
+  document.getElementById('tGoal').value = '';
+  save(); renderTests();
+}
+
+function renderTests() {
+  const list = document.getElementById('testsList');
+  if (state.tests.length === 0) {
+    list.innerHTML = '<div class="empty">هنوز درسی اضافه نکردی</div>';
+    return;
+  }
+  list.innerHTML = '';
+  state.tests.forEach(t => {
+    const pct = t.goal ? Math.min(100, Math.round(t.done/t.goal*100)) : 0;
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.style.background = 'var(--bg2)';
+    div.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px">
+        <b style="font-size:1.1rem">${t.name}</b>
+        <div style="display:flex; gap:6px">
+          <button class="btn sm" onclick="addTest(${t.id},1)">+۱</button>
+          <button class="btn sm" onclick="addTest(${t.id},5)">+۵</button>
+          <button class="btn sm" onclick="addTest(${t.id},10)">+۱۰</button>
+          <button class="btn sm danger" onclick="delSubject(${t.id})">🗑</button>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="display:flex; justify-content:space-between; font-size:.85rem; color:var(--muted)">
+          <span>انجام‌شده: ${t.done}</span>
+          <span>هدف: ${t.goal}</span>
+          <span>${pct}%</span>
+        </div>
+        <div style="background:var(--card); height:8px; border-radius:4px; margin-top:6px; overflow:hidden">
+          <div style="background:linear-gradient(90deg,var(--accent),var(--accent2)); height:100%; width:${pct}%; transition:.3s"></div>
+        </div>
+      </div>`;
+    list.appendChild(div);
+  });
+}
+
+function addTest(id, n) {
+  const t = state.tests.find(x=>x.id===id);
+  t.done += n;
+  addScore(n, `📝 +${n} تست ثبت شد`);
+  save(); renderTests();
+}
+function delSubject(id) {
+  state.tests = state.tests.filter(x=>x.id!==id);
+  save(); renderTests();
+}
+
+/* ==================== CHARTS ==================== */
+function drawCharts() {
+  // Compare chart
+  const compareCtx = document.getElementById('chartCompare').getContext('2d');
+  if (window._chartCompare) window._chartCompare.destroy();
+  const labels = state.weekly.map(w=>w.title);
+  const est = state.weekly.map(w=>w.est);
+  const done = state.weekly.map(w=>w.done);
+  window._chartCompare = new Chart(compareCtx, {
+    type:'bar',
+    data:{ labels, datasets:[
+      { label:'ساعت تخمینی', data:est, backgroundColor:'#7c5cff' },
+      { label:'ساعت انجام‌شده', data:done, backgroundColor:'#22d3ee' }
+    ]},
+    options:{ responsive:true, plugins:{ legend:{ labels:{ color:'#e8eaf6' }}}, scales:{
+      x:{ ticks:{ color:'#9aa0c0' }}, y:{ ticks:{ color:'#9aa0c0' }, beginAtZero:true }
+    }}
+  });
+
+  // Tests chart
+  const testsCtx = document.getElementById('chartTests').getContext('2d');
+  if (window._chartTests) window._chartTests.destroy();
+  window._chartTests = new Chart(testsCtx, {
+    type:'doughnut',
+    data:{ labels: state.tests.map(t=>t.name), datasets:[{
+      data: state.tests.map(t=>t.done),
+      backgroundColor:['#7c5cff','#22d3ee','#22c55e','#f59e0b','#ef4444','#ec4899','#a855f7']
+    }]},
+    options:{ responsive:true, plugins:{ legend:{ labels:{ color:'#e8eaf6' }}}}
+  });
+
+  // stats
+  const totalEst = state.weekly.reduce((s,w)=>s+w.est,0);
+  const totalDone = state.weekly.reduce((s,w)=>s+w.done,0);
+  document.getElementById('statTotalEst').textContent = totalEst.toFixed(1);
+  document.getElementById('statTotalDone').textContent = totalDone.toFixed(1);
+  document.getElementById('statTasksDone').textContent = state.daily.filter(d=>d.done).length;
+}
+
+/* ==================== TIMER ==================== */
+let pomoTime = 25*60, pomoInterval = null, pomoRunning = false;
+
+function updateTimerUI() {
+  const m = String(Math.floor(pomoTime/60)).padStart(2,'0');
+  const s = String(pomoTime%60).padStart(2,'0');
+  document.getElementById('pomoDisplay').textContent = `${m}:${s}`;
+  document.getElementById('focusTimer').textContent = `${m}:${s}`;
+  document.getElementById('pomoDisplay').classList.toggle('running', pomoRunning);
+}
+
+function startPomo() {
+  if (pomoRunning) return;
+  pomoRunning = true;
+  pomoInterval = setInterval(()=>{
+    if (pomoTime > 0) { pomoTime--; updateTimerUI(); }
+    else {
+      clearInterval(pomoInterval);
+      pomoRunning = false;
+      addScore(20, '⏰ پومودورو تموم شد! +۲۰ امتیاز');
+      beep();
+      pomoTime = 25*60; updateTimerUI();
+    }
+  },1000);
+}
+function pausePomo() { clearInterval(pomoInterval); pomoRunning=false; updateTimerUI(); }
+function resetPomo() { clearInterval(pomoInterval); pomoRunning=false; pomoTime=25*60; updateTimerUI(); }
+function setPomo(m) { clearInterval(pomoInterval); pomoRunning=false; pomoTime=m*60; updateTimerUI(); }
+
+function beep() {
+  try {
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    osc.frequency.value = 800;
+    osc.connect(ctx.destination);
+    osc.start(); setTimeout(()=>osc.stop(), 300);
+  } catch(e){}
+}
+
+/* ==================== FOCUS MODE ==================== */
+function enterFocus() {
+  document.getElementById('focusOverlay').classList.add('active');
+  updateTimerUI();
+  if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{});
+}
+function exitFocus() {
+  document.getElementById('focusOverlay').classList.remove('active');
+  if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+}
+function loadFocusImg(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const box = document.getElementById('focusImgBox');
+    box.innerHTML = `<img src="${ev.target.result}">`;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ==================== CALCULATOR ==================== */
+let calcExpr = '';
+const calcBtns = ['7','8','9','÷','4','5','6','×','1','2','3','-','0','.','=','+','C','(',')','%'];
+const calcContainer = document.getElementById('calcBtns');
+calcBtns.forEach(b=>{
+  const btn = document.createElement('button');
+  btn.textContent = b;
+  btn.onclick = ()=>calcPress(b);
+  calcContainer.appendChild(btn);
+});
+function calcPress(b) {
+  const d = document.getElementById('calcDisplay');
+  if (b === 'C') { calcExpr = ''; d.textContent = '0'; return; }
+  if (b === '=') {
+    try {
+      const expr = calcExpr.replace(/×/g,'*').replace(/÷/g,'/').replace(/%/g,'/100');
+      const result = Function('"use strict";return('+expr+')')();
+      d.textContent = result;
+      calcExpr = String(result);
+    } catch { d.textContent = 'خطا'; calcExpr = ''; }
+    return;
+  }
+  calcExpr += b;
+  d.textContent = calcExpr;
+}
+
+/* ==================== AI ==================== */
+function saveKey() {
+  state.apiKey = document.getElementById('aiKey').value.trim();
+  localStorage.setItem('apiKey', state.apiKey);
+  showToast('✅ کلید ذخیره شد');
+}
+
+async function sendAI() {
+  const input = document.getElementById('aiInput');
+  const text = input.value.trim();
+  if (!text) return;
+  if (!state.apiKey) return alert('اول API Key رو ذخیره کن');
+  addMsg('user', text);
+  input.value = '';
+  addMsg('ai', 'در حال فکر کردن...');
+  const thinking = document.querySelector('#chatBox .msg.ai:last-child');
+
+  const prompt = `تو دستیار مطالعه فارسی‌زبان هستی. کوتاه، دوستانه و کاربردی جواب بده.\n\nکاربر می‌گوید: ${text}`;
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${state.apiKey}`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ contents:[{ parts:[{ text: prompt }] }] })
+    });
+    const data = await res.json();
+    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'پاسخی دریافت نشد.';
+    thinking.textContent = reply;
+  } catch (e) {
+    thinking.textContent = '❌ خطا در اتصال. اینترنت و کلید رو بررسی کن.';
+  }
+}
+
+function addMsg(who, text) {
+  const box = document.getElementById('chatBox');
+  const div = document.createElement('div');
+  div.className = 'msg ' + who;
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+/* ==================== INIT ==================== */
+function init() {
+  updateScoreUI();
+  renderWeekly();
+  renderDaily();
+  renderTests();
+  updateTimerUI();
+  if (state.apiKey) document.getElementById('aiKey').value = state.apiKey;
+  // روز جدید → ریست کارهای روزانه اگه مال دیروز بودن؟ (اختیاری — فعلاً دستی)
+}
+init();
+</script>
+</body>
+</html>
